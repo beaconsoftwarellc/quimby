@@ -32,7 +32,6 @@ type Context[T ContextBase] struct {
 	Route    *RouteNode[T]
 
 	responseStatus int
-	Authentication Authentication
 	Model          interface{}
 	Error          *qerror.RestError
 
@@ -165,13 +164,17 @@ func CreateContext[T ContextBase](base T, writer http.ResponseWriter, request *h
 			return qctx
 		}
 	}
-	var ok bool
+	var (
+		ok   bool
+		auth Authentication
+	)
 	if http.MethodOptions != qctx.Request.Method {
-		if qctx.Authentication, ok = qctx.Route.Controller.Authenticate(qctx); !ok {
+		if auth, ok = qctx.Route.Controller.Authenticate(qctx); !ok {
 			qctx.SetError(
 				qerror.NewRestError(qerror.AuthenticationFailed,
 					InvalidCredentialsErrorMessage, nil), http.StatusUnauthorized)
 		}
+		qctx.SetAuthentication(auth)
 	}
 
 	return qctx

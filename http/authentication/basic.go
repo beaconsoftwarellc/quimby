@@ -56,13 +56,13 @@ func (s *basicAuthenticator[T]) Authenticate(context *http.Context[T]) (http.Aut
 	if ok && stringutil.ConstantTimeComparison(hash, crypto.Hash(password, salt)) {
 		basicAuthentication.valid = true
 	}
-	context.Authentication = basicAuthentication
+	context.SetAuthentication(basicAuthentication)
 	return basicAuthentication, basicAuthentication.GetValidity()
 }
 
 func (s *basicAuthenticator[T]) SetUserAuthentication(context *http.Context[T], userID string) (http.Authentication, bool) {
-	context.Authentication = &basicAuthentication{created: time.Now(), expiry: time.Now().Add(s.ttl), valid: true, user: userID}
-	return context.Authentication, context.Authentication.GetValidity()
+	context.SetAuthentication(&basicAuthentication{created: time.Now(), expiry: time.Now().Add(s.ttl), valid: true, user: userID})
+	return context.GetAuthentication(), context.GetAuthentication().GetValidity()
 }
 
 type basicAuthentication struct {
