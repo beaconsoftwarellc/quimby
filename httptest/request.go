@@ -3,7 +3,7 @@ package httptest
 import (
 	"bytes"
 	"encoding/json"
-	"io/ioutil"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -33,7 +33,7 @@ func CreateTestRequest() *http.Request {
 func CreateTestRequestBody(method string, data interface{}) (request *http.Request) {
 	request = createRequest(method)
 	body, _ := json.Marshal(data)
-	request.Body = ioutil.NopCloser(bytes.NewReader(body))
+	request.Body = io.NopCloser(bytes.NewReader(body))
 	request.ContentLength = int64(len(body))
 	return request
 }

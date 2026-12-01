@@ -20,13 +20,13 @@ type acceptAllAuthenticator[T http.ContextBase] struct{}
 
 func (r *acceptAllAuthenticator[T]) SetUserAuthentication(context *http.Context[T], userID string) (
 	http.Authentication, bool) {
-	context.Authentication = &acceptAuthentication{userID: userID}
-	return context.Authentication, context.Authentication.GetValidity()
+	context.SetAuthentication(&acceptAuthentication{userID: userID})
+	return context.GetAuthentication(), context.GetAuthentication().GetValidity()
 }
 
 func (r *acceptAllAuthenticator[T]) Authenticate(context *http.Context[T]) (http.Authentication, bool) {
-	context.Authentication = &acceptAuthentication{}
-	return context.Authentication, context.Authentication.GetValidity()
+	context.SetAuthentication(&acceptAuthentication{})
+	return context.GetAuthentication(), context.GetAuthentication().GetValidity()
 }
 
 type acceptAuthentication struct {

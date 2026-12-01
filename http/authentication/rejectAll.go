@@ -16,8 +16,8 @@ type rejectAllAuthenticator[T http.ContextBase] struct{}
 
 func (r *rejectAllAuthenticator[T]) SetUserAuthentication(context *http.Context[T],
 	_ string) (http.Authentication, bool) {
-	context.Authentication = &rejectionAuthentication{}
-	return context.Authentication, context.Authentication.GetValidity()
+	context.SetAuthentication(&rejectionAuthentication{})
+	return context.GetAuthentication(), context.GetAuthentication().GetValidity()
 }
 
 func (r *rejectAllAuthenticator[T]) Authenticate(*http.Context[T]) (http.Authentication, bool) {

@@ -137,7 +137,7 @@ func TestCompleteRequestError(t *testing.T) {
 
 	controller := NewTestController("HTTP Test")
 	server := CreateRESTServer(":8080", &controller, NewDefaultBase)
-	context := Context[ContextBase]{Request: r, Response: w}
+	context := Context[ContextBase]{base: NewDefaultBase(goctx.Background()), Request: r, Response: w}
 	err := qerror.NewRestError("testing", "", nil)
 	context.SetError(err, http.StatusTeapot)
 	server.CompleteRequest(time.Now(), &context)
