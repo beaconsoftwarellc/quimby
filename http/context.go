@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"mime"
+	"net"
 	"net/http"
 	"net/url"
 	"strings"
@@ -124,6 +125,21 @@ func (ctx *Context[T]) SetRedirect(model interface{}, location string) bool {
 func CreateContext[T ContextBase](base T, writer http.ResponseWriter, request *http.Request,
 	router Router[T], logger log.Logger) *Context[T] {
 	var err error
+
+	ip := request.Header.Get(cfConnectingIPHeader)
+
+	if stringutil.IsWhiteSpace(ip) {
+		forwarded := request.Header.Get(xForwardedForHeader)
+		ipAddresses := strings.Split(forwarded, ",")
+		ip = ipAddresses[len(ipAddresses)-1]
+	}
+
+	ip = strings.TrimSpace(ip)
+
+	if net.ParseIP(ip) != nil {
+		request.RemoteAddr = ip
+	}
+
 	qctx := &Context[T]{
 		base:     base,
 		Request:  request,

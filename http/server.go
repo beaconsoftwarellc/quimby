@@ -70,6 +70,8 @@ const (
 	contentTypeMultiPartFormData  = "multipart/form-data"
 	contentTypeMultiPartFormData1 = "multipart/mixed"
 	locationHeader                = "Location"
+	cfConnectingIPHeader          = "CF-Connecting-IP"
+	xForwardedForHeader           = "X-Forwarded-For"
 )
 
 // CompleteRequest generates output and completes the Request
