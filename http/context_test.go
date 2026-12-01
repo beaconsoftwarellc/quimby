@@ -13,6 +13,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	_require "github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 
 	"github.com/beaconsoftwarellc/gadget/v2/generator"
@@ -807,4 +808,113 @@ func Test_context_SetResponse(t *testing.T) {
 	assert.False(ctx.SetRedirect("bar", generator.String(10)))
 	assert.Equal(status, ctx.responseStatus)
 	assert.Equal(content, ctx.Model)
+}
+
+func TestCreateContextRemoteAddr(t *testing.T) {
+	var (
+		require        *_require.Assertions
+		request        *http.Request
+		responseWriter testResponseWriter
+		router         Router[ContextBase]
+	)
+
+	reset := func(t *testing.T) {
+		require = _require.New(t)
+
+		requestURL, err := url.Parse("http://127.0.0.1/")
+		require.NoError(err)
+
+		responseWriter = testResponseWriter{}
+		request = &http.Request{
+			URL:        requestURL,
+			RequestURI: requestURL.RequestURI(),
+			Header:     make(http.Header),
+			RemoteAddr: "1.2.3.4:5678",
+		}
+
+		controller := NewTestController("HTTP Test")
+		controller.Routes = append(controller.Routes, "/")
+		router = CreateRouter(&controller)
+
+	}
+
+	t.Run("cloudflare-ip", func(t *testing.T) {
+		reset(t)
+
+		request.Header.Set(cfConnectingIPHeader, "5.6.7.8")
+
+		CreateContext(NewDefaultBase(context.Background()), responseWriter, request, router, nil)
+
+		require.Equal("5.6.7.8", request.RemoteAddr)
+	})
+
+	t.Run("forwarded ip", func(t *testing.T) {
+		reset(t)
+
+		request.Header.Set(xForwardedForHeader, "5.6.7.8")
+
+		CreateContext(NewDefaultBase(context.Background()), responseWriter, request, router, nil)
+
+		require.Equal("5.6.7.8", request.RemoteAddr)
+	})
+
+	t.Run("cloudflare-ip takes precedence over X-Forwarded-For", func(t *testing.T) {
+		reset(t)
+		request.Header.Set(cfConnectingIPHeader, "5.6.7.8")
+		request.Header.Set(xForwardedForHeader, "9.8.7.6")
+
+		CreateContext(NewDefaultBase(context.Background()), responseWriter, request, router, nil)
+
+		require.Equal("5.6.7.8", request.RemoteAddr)
+	})
+
+	t.Run("no headers", func(t *testing.T) {
+		reset(t)
+
+		CreateContext(NewDefaultBase(context.Background()), responseWriter, request, router, nil)
+
+		require.Equal("1.2.3.4:5678", request.RemoteAddr)
+	})
+
+	t.Run("invalid cloudflare IP", func(t *testing.T) {
+		reset(t)
+
+		request.Header.Set(cfConnectingIPHeader, "invalid")
+
+		CreateContext(NewDefaultBase(context.Background()), responseWriter, request, router, nil)
+
+		require.Equal("1.2.3.4:5678", request.RemoteAddr)
+	})
+
+	t.Run("invalid forwarded IP", func(t *testing.T) {
+		reset(t)
+
+		request.Header.Set(xForwardedForHeader, "invalid")
+
+		CreateContext(NewDefaultBase(context.Background()), responseWriter, request, router, nil)
+
+		require.Equal("1.2.3.4:5678", request.RemoteAddr)
+	})
+
+	t.Run("empty cloudflare IP", func(t *testing.T) {
+		reset(t)
+
+		request.Header.Set(cfConnectingIPHeader, "")
+		request.Header.Set(xForwardedForHeader, "9.8.7.6")
+
+		CreateContext(NewDefaultBase(context.Background()), responseWriter, request, router, nil)
+
+		require.Equal("9.8.7.6", request.RemoteAddr)
+	})
+
+	t.Run("multiple forwarded IPs", func(t *testing.T) {
+		reset(t)
+
+		request.Header.Set(xForwardedForHeader, "5.6.7.8, 9.10.11.12")
+
+		CreateContext(NewDefaultBase(context.Background()), responseWriter, request, router, nil)
+
+		require.Equal("9.10.11.12", request.RemoteAddr)
+	})
+
 }
